@@ -40,14 +40,14 @@ class ValueCard(QWidget):
         super().__init__()
         layout = QHBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(12)
+        layout.setSpacing(8)
         self.caption = QLabel(caption)
         self.caption.setObjectName("cardCaption")
         self.caption.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-        self.caption.setFixedWidth(80)
+        self.caption.setFixedWidth(65)
         self.value = QLabel(initial)
         self.value.setObjectName("cardValue")
-        self.value.setFixedWidth(90)
+        self.value.setFixedWidth(85)
         layout.addWidget(self.caption)
         layout.addWidget(self.value)
 
@@ -63,7 +63,7 @@ class LeverWidget(QWidget):
 
     def __init__(self):
         super().__init__()
-        self.setMinimumSize(250, 480)
+        self.setMinimumSize(230, 480)
         self.setMouseTracking(True)
         self.position = 0.0  # -1.0 reverse, 0 neutral, +1.0 forward
         self._dragging = False
@@ -177,26 +177,17 @@ class MainWindow(QMainWindow):
         self._returning = False
         self._last_emit = 0.0
         self.setWindowTitle("Virtual Traction Controller")
-        self.resize(760, 800)
-        self.setMinimumSize(620, 700)
+        self.resize(480, 760)
+        self.setMinimumSize(460, 680)
 
         central = QWidget()
         self.setCentralWidget(central)
         root = QVBoxLayout(central)
-        root.setContentsMargins(22, 18, 22, 18)
+        root.setContentsMargins(16, 14, 16, 14)
         root.setSpacing(14)
 
-        header = QHBoxLayout()
-        title_box = QVBoxLayout()
-        title = QLabel("Virtual Traction Controller")
-        title.setObjectName("mainTitle")
-        title_box.addWidget(title)
-        header.addLayout(title_box)
-        header.addStretch()
-        root.addLayout(header)
-
         content = QHBoxLayout()
-        content.setSpacing(18)
+        content.setSpacing(8)
         self.lever = LeverWidget()
         self.lever.position_changed.connect(self.on_position_changed)
         self.lever.drag_released.connect(self.start_return)
@@ -226,7 +217,6 @@ class MainWindow(QMainWindow):
     def apply_styles(self):
         self.setStyleSheet("""
             QMainWindow, QWidget { background: #111827; color: #e5e7eb; font-family: 'DejaVu Sans', sans-serif; }
-            QLabel#mainTitle { font-size: 25px; font-weight: 700; color: #f8fafc; }
             QLabel#subtitle, QLabel#footer { color: #94a3b8; font-size: 10px; }
             QLabel#cardCaption { color: #9ca3af; font-size: 12px; }
             QLabel#cardValue { color: #f8fafc; font-size: 14px; font-weight: 600; }
