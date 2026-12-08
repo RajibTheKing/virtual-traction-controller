@@ -9,12 +9,6 @@ DEFAULT_ENDPOINT = "tcp://*:5555"
 
 
 class CommandPublisher:
-    """Publishes traction commands as JSON over a ZeroMQ PUB socket.
-
-    This process binds the endpoint; the manual-control process connects with a
-    SUB socket (subscribed to everything) and receives one JSON message per command.
-    """
-
     def __init__(self, endpoint: str | None = None):
         self.endpoint = endpoint or os.environ.get("TRACTION_ZMQ_ENDPOINT", DEFAULT_ENDPOINT)
         self._context = zmq.Context.instance()
