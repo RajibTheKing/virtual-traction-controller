@@ -1,9 +1,3 @@
-"""Virtual SJ100-style single-axis spring-return traction controller.
-
-This is a desktop interaction prototype, not an electrical or safety-certified
-replica of a particular SJ100 hardware variant.
-"""
-
 from __future__ import annotations
 
 import json
@@ -16,7 +10,6 @@ from PySide6.QtCore import Qt, QTimer, QPointF, Signal
 from PySide6.QtGui import QBrush, QColor, QFont, QPainter, QPen
 from PySide6.QtWidgets import (
     QApplication,
-    QFrame,
     QGridLayout,
     QHBoxLayout,
     QLabel,
@@ -40,16 +33,21 @@ class ControllerConfig:
     deadband_percent: float = 1.0
 
 
-class ValueCard(QFrame):
+class ValueCard(QWidget):
+    """Plain one-line 'caption: value' readout."""
+
     def __init__(self, caption: str, initial: str = "—"):
         super().__init__()
-        self.setObjectName("valueCard")
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(14, 10, 14, 10)
+        layout = QHBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(12)
         self.caption = QLabel(caption)
         self.caption.setObjectName("cardCaption")
+        self.caption.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        self.caption.setFixedWidth(80)
         self.value = QLabel(initial)
         self.value.setObjectName("cardValue")
+        self.value.setFixedWidth(90)
         layout.addWidget(self.caption)
         layout.addWidget(self.value)
 
@@ -65,19 +63,18 @@ class LeverWidget(QWidget):
 
     def __init__(self):
         super().__init__()
-        self.setMinimumSize(250, 390)
+        self.setMinimumSize(250, 480)
         self.setMouseTracking(True)
         self.position = 0.0  # -1.0 reverse, 0 neutral, +1.0 forward
         self._dragging = False
         self._knob_radius = 22
-        self._travel = 135.0
 
     def _geometry(self):
         cx = self.width() / 2
         top = 72.0
         bottom = self.height() - 72.0
         cy = (top + bottom) / 2
-        travel = min(self._travel, (bottom - top) / 2 - self._knob_radius - 5)
+        travel = (bottom - top) / 2 - self._knob_radius - 5
         return cx, cy, travel
 
     def _knob_center(self):
@@ -132,7 +129,7 @@ class LeverWidget(QWidget):
         housing = QColor("#202938")
         p.setPen(QPen(QColor("#465365"), 1.2))
         p.setBrush(QBrush(housing))
-        p.drawRoundedRect(int(cx - 43), 35, 86, h - 70, 30, 30)
+        p.drawRoundedRect(int(cx - 43), 52, 86, h - 104, 30, 30)
 
         # Travel rail and neutral marker
         p.setPen(QPen(QColor("#64748b"), 8, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
@@ -164,7 +161,7 @@ class LeverWidget(QWidget):
         p.drawText(0, 20, w, 24, Qt.AlignmentFlag.AlignHCenter, "FORWARD")
         p.setPen(QColor("#f4b942"))
         p.setFont(QFont("Sans Serif", 9, QFont.Weight.DemiBold))
-        p.drawText(0, int(cy + 6), int(cx - 48), 20, Qt.AlignmentFlag.AlignRight, "NEUTRAL")
+        p.drawText(0, int(cy - 10), int(cx - 48), 20, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter, "NEUTRAL")
         p.setPen(QColor("#60a5fa"))
         p.setFont(QFont("Sans Serif", 10, QFont.Weight.Bold))
         p.drawText(0, h - 17, w, 20, Qt.AlignmentFlag.AlignHCenter, "REVERSE")
@@ -179,9 +176,9 @@ class MainWindow(QMainWindow):
         self._return_from = 0.0
         self._returning = False
         self._last_emit = 0.0
-        self.setWindowTitle("Virtual SJ100 – Traction Controller")
-        self.resize(760, 690)
-        self.setMinimumSize(620, 600)
+        self.setWindowTitle("Virtual Traction Controller")
+        self.resize(760, 800)
+        self.setMinimumSize(620, 700)
 
         central = QWidget()
         self.setCentralWidget(central)
@@ -191,17 +188,11 @@ class MainWindow(QMainWindow):
 
         header = QHBoxLayout()
         title_box = QVBoxLayout()
-        title = QLabel("Virtual SJ100")
+        title = QLabel("Virtual Traction Controller")
         title.setObjectName("mainTitle")
-        subtitle = QLabel("Single-axis · continuous proportional · spring-return simulation")
-        subtitle.setObjectName("subtitle")
         title_box.addWidget(title)
-        title_box.addWidget(subtitle)
         header.addLayout(title_box)
         header.addStretch()
-        self.status = QLabel("NEUTRAL")
-        self.status.setObjectName("statusNeutral")
-        header.addWidget(self.status, alignment=Qt.AlignmentFlag.AlignVCenter)
         root.addLayout(header)
 
         content = QHBoxLayout()
@@ -209,32 +200,22 @@ class MainWindow(QMainWindow):
         self.lever = LeverWidget()
         self.lever.position_changed.connect(self.on_position_changed)
         self.lever.drag_released.connect(self.start_return)
-        content.addWidget(self.lever, 1)
+        content.addStretch(1)
+        content.addWidget(self.lever)
 
         side = QVBoxLayout()
-        side.setSpacing(10)
-        self.position_card = ValueCard("LEVER POSITION", "0.0%")
-        self.direction_card = ValueCard("DIRECTION", "NEUTRAL")
-        self.voltage_card = ValueCard("SIMULATED SENSOR OUTPUT", "2.500 V")
-        self.accel_card = ValueCard("NORMALIZED TRACTION REQUEST", "0.000")
-        for card in (self.position_card, self.direction_card, self.voltage_card, self.accel_card):
+        side.setSpacing(6)
+        side.addStretch()
+        self.position_card = ValueCard("Position", "0.0%")
+        self.direction_card = ValueCard("Direction", "NEUTRAL")
+        self.voltage_card = ValueCard("Sensor", "2.500 V")
+        for card in (self.position_card, self.direction_card, self.voltage_card):
             side.addWidget(card)
         side.addStretch()
 
-        self.release_button = QPushButton("Release lever · return to neutral")
-        self.release_button.clicked.connect(self.start_return)
-        side.addWidget(self.release_button)
-        self.center_button = QPushButton("Set neutral immediately (test only)")
-        self.center_button.setObjectName("secondaryButton")
-        self.center_button.clicked.connect(self.set_neutral)
-        side.addWidget(self.center_button)
-        content.addLayout(side, 1)
+        content.addLayout(side)
+        content.addStretch(1)
         root.addLayout(content, 1)
-
-        footer = QLabel("Simulation only — no vehicle or hardware is connected. Sensor voltage is illustrative; verify the exact SJ100 variant before interfacing real hardware.")
-        footer.setObjectName("footer")
-        footer.setWordWrap(True)
-        root.addWidget(footer)
 
         self.timer = QTimer(self)
         self.timer.setInterval(16)
@@ -247,13 +228,8 @@ class MainWindow(QMainWindow):
             QMainWindow, QWidget { background: #111827; color: #e5e7eb; font-family: 'DejaVu Sans', sans-serif; }
             QLabel#mainTitle { font-size: 25px; font-weight: 700; color: #f8fafc; }
             QLabel#subtitle, QLabel#footer { color: #94a3b8; font-size: 10px; }
-            QFrame#valueCard { background: #1f2937; border: 1px solid #374151; border-radius: 12px; }
-            QLabel#cardCaption { color: #9ca3af; font-size: 9px; font-weight: 700; letter-spacing: 1px; }
-            QLabel#cardValue { color: #f8fafc; font-size: 20px; font-weight: 700; }
-            QLabel#statusNeutral, QLabel#statusForward, QLabel#statusReverse { padding: 8px 13px; border-radius: 9px; font-size: 10px; font-weight: 700; }
-            QLabel#statusNeutral { background: #374151; color: #fbbf24; }
-            QLabel#statusForward { background: #14532d; color: #86efac; }
-            QLabel#statusReverse { background: #1e3a8a; color: #93c5fd; }
+            QLabel#cardCaption { color: #9ca3af; font-size: 12px; }
+            QLabel#cardValue { color: #f8fafc; font-size: 14px; font-weight: 600; }
             QPushButton { background: #2563eb; color: white; border: 0; border-radius: 9px; padding: 11px; font-weight: 600; }
             QPushButton:hover { background: #1d4ed8; }
             QPushButton#secondaryButton { background: #374151; color: #d1d5db; }
@@ -278,22 +254,12 @@ class MainWindow(QMainWindow):
         if value > 0.005:
             direction = "FORWARD"
             self.direction_card.set_value(direction)
-            self.status.setText(direction)
-            self.status.setObjectName("statusForward")
-            self.status.setStyle(self.status.style())
         elif value < -0.005:
             direction = "REVERSE"
             self.direction_card.set_value(direction)
-            self.status.setText(direction)
-            self.status.setObjectName("statusReverse")
-            self.status.setStyle(self.status.style())
         else:
             self.direction_card.set_value("NEUTRAL")
-            self.status.setText("NEUTRAL")
-            self.status.setObjectName("statusNeutral")
-            self.status.setStyle(self.status.style())
         self.voltage_card.set_value(f"{self.sensor_voltage(value):.3f} V")
-        self.accel_card.set_value(f"{value:+.3f}")
 
     def start_return(self):
         if abs(self.lever.position) < 0.0005:
@@ -335,7 +301,7 @@ class MainWindow(QMainWindow):
         self._last_emit = now
         payload = {
             "timestamp_monotonic_s": round(now, 6),
-            "controller": "virtual_sj100",
+            "controller": "virtual_traction_controller",
             "position": round(value, 4),
             "direction": "forward" if value > 0.005 else "reverse" if value < -0.005 else "neutral",
             "sensor_voltage_v": round(self.sensor_voltage(value), 4),
@@ -346,7 +312,7 @@ class MainWindow(QMainWindow):
 
 def main():
     app = QApplication(sys.argv)
-    app.setApplicationName("Virtual SJ100")
+    app.setApplicationName("Virtual Traction Controller")
     window = MainWindow()
     window.show()
     sys.exit(app.exec())

@@ -1,8 +1,8 @@
-# Virtual SJ100 – Traction Controller Prototype
+# Virtual Traction Controller Prototype
 
 A Python + PySide6 desktop prototype of a single-axis, continuously variable,
-spring-return joystick inspired by the SJ100. It is an interaction prototype,
-not a certified or electrically exact replica of any particular SJ100 variant.
+spring-return joystick. It is an interaction prototype,
+not a certified or electrically exact replica of any particular variant.
 
 ## Features
 
@@ -39,19 +39,18 @@ your distribution. PySide6 wheels normally include the Qt libraries.
 The application prints JSON lines to the terminal, for example:
 
 ```json
-{"controller":"virtual_sj100","position":0.35,"direction":"forward","sensor_voltage_v":3.2,"released":false}
+{"controller":"virtual_controller","position":0.35,"direction":"forward","sensor_voltage_v":3.2,"released":false}
 ```
 
 The voltage mapping is an illustrative 0.5 V / 2.5 V / 4.5 V mapping for
 reverse / neutral / forward. Confirm the exact output type, supply voltage,
-neutral voltage, signal limits, pinout and fault behavior for the SJ100 variant
-you purchase before connecting real hardware.
+neutral voltage, signal limits, pinout and fault behavior for a sample variant.
 
 ## Spring-return timing
 
 The initial animation duration is 650 ms and is configurable in
 `ControllerConfig.return_duration_ms`. This is a visual simulation setting,
-not a manufacturer-specified SJ100 return time. Measure the purchased unit if
+not a manufacturer-specified  return time. Measure the purchased unit if
 you want the virtual return profile to match it closely.
 
 ## Safety
