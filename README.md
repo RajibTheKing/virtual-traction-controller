@@ -36,7 +36,21 @@ your distribution. PySide6 wheels normally include the Qt libraries.
 
 ## Output
 
-The application prints JSON lines to the terminal, for example:
+Each command is published as a JSON message over a ZeroMQ PUB socket
+([command_publisher.py](command_publisher.py)) and also printed to the terminal.
+This app binds `tcp://*:5555`; override it with the `TRACTION_ZMQ_ENDPOINT`
+environment variable. The manual-control process should connect with a SUB socket
+subscribed to everything, for example:
+
+```python
+import zmq
+sock = zmq.Context.instance().socket(zmq.SUB)
+sock.connect("tcp://localhost:5555")
+sock.setsockopt_string(zmq.SUBSCRIBE, "")
+print(sock.recv_json())
+```
+
+Example message:
 
 ```json
 {"controller":"virtual_controller","position":0.35,"direction":"forward","sensor_voltage_v":3.2,"released":false}

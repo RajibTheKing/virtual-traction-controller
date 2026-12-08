@@ -20,6 +20,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from command_publisher import CommandPublisher
 
 @dataclass
 class ControllerConfig:
@@ -176,6 +177,7 @@ class MainWindow(QMainWindow):
         self._return_from = 0.0
         self._returning = False
         self._last_emit = 0.0
+        self.publisher = CommandPublisher()
         self.setWindowTitle("Virtual Traction Controller")
         self.resize(480, 760)
         self.setMinimumSize(460, 680)
@@ -225,6 +227,10 @@ class MainWindow(QMainWindow):
             QPushButton#secondaryButton { background: #374151; color: #d1d5db; }
             QPushButton#secondaryButton:hover { background: #4b5563; }
         """)
+
+    def closeEvent(self, event):
+        self.publisher.close()
+        super().closeEvent(event)
 
     def sensor_voltage(self, position: float) -> float:
         if position >= 0:
@@ -297,6 +303,7 @@ class MainWindow(QMainWindow):
             "sensor_voltage_v": round(self.sensor_voltage(value), 4),
             "released": released,
         }
+        self.publisher.send(payload)
         print(json.dumps(payload), flush=True)
 
 
